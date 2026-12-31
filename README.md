@@ -8,16 +8,18 @@ Use SCP to exchange messages between a Dimo conversation and agents on the same 
 
 ## Status
 
-**No released Dimo version can run this plugin yet.** It needs conversation-scoped plugin MCPs, which are being contributed to Dimo from [`feat/scp-host-prereqs`](https://github.com/jwgmeligmeyling/Dimo/tree/feat/scp-host-prereqs). Until a release includes them, use a Dimo build of that branch. The first release of this plugin will follow that Dimo release.
+**No released Dimo version can run this plugin yet.** It needs conversation-scoped plugin MCPs, which are proposed in [DimoADE/Dimo#168](https://github.com/DimoADE/Dimo/pull/168). Until a release includes them, use a Dimo build of [that branch](https://github.com/jwgmeligmeyling/Dimo/tree/feat/scp-host-prereqs). The first release of this plugin will follow that Dimo release.
 
 ## Install
 
-Clone this repository and link it to a running Dimo host:
+Clone this repository and install it on a running Dimo host:
 
 ```sh
 git clone https://github.com/jwgmeligmeyling/dimo-plugin-scp.git
-dimo plugin add --dev ./dimo-plugin-scp
+dimo plugin install "$PWD/dimo-plugin-scp"
 ```
+
+Use the `dimo` command built from the same branch as the host (`cargo build -p dimo-cli --bin dimo`). The `dimo` command from the npm package `dimoai` has no `plugin install`. The path must be absolute, because the host resolves it.
 
 ## Requirements
 
@@ -30,7 +32,8 @@ dimo plugin add --dev ./dimo-plugin-scp
 1. Enable the plugin and open or rebind an agent session. The core relay tools are listed, but they ask you to join first. The plugin starts no relay process until you join.
 2. Select `/scp` and send the inserted prompt. It asks the agent to call `relay_join` with no arguments. The plugin chooses the handle, confirms the address with `relay_whoami` and stores it in plugin storage. Use your agent's tool approval controls if you want to confirm each join.
 3. Check `relay_whoami` for the address. Ask another agent to send a message there. If a previous process still holds the saved address, the plugin waits up to five seconds for it to exit and then reports it. It never moves a joined conversation to another address.
-4. Use `relay_leave` to disconnect and opt out of automatic joining for this conversation. Use `/scp` to return.
+4. After you update the plugin, or turn it off and on again, restart Dimo and send something in each open conversation. Until then it still appears online in SCP, but new messages do not start or reach a turn. They stay unread in `relay_inbox`.
+5. Use `relay_leave` to disconnect and opt out of automatic joining for this conversation. Use `/scp` to return.
 
 The default handle is `dimo-` plus the first eight characters of the conversation UUID. Give each conversation a distinct name matching `^[a-z0-9][a-z0-9._-]{0,62}$`. SCP reserves `me`, `user` and `relay`. The session key uses the full UUID in `SCP_SESSION=dimo:<uuid>`. Explicit joins and leaves persist in Dimo's plugin storage and take precedence over settings. Set `autoJoin` to true to start SCP in every compatible session without a saved choice. Set `handles` in `config.json` before joining if you want to override a conversation's default. The stored handle takes precedence on reconnect. A handle listed for another conversation in `handles` prevents joining with that name.
 
