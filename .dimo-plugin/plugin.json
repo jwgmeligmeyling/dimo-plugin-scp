@@ -2,13 +2,17 @@
   "$schema": "https://schemas.dimo-ai.com/plugin/v4/plugin.schema.json",
   "manifestVersion": 4,
   "apiVersion": "2.0",
-  "id": "dimo.scp",
-  "publisher": "dimo",
+  "id": "jwgmeligmeyling.scp",
+  "publisher": "jwgmeligmeyling",
   "version": "0.1.0",
   "name": "Swarm Communication Protocol",
+  "description": "Exchange messages between Dimo conversations and other agents through the Swarm Communication Protocol.",
   "readme": "README.md",
+  "interface": {
+    "icon": "assets/icon.svg"
+  },
   "engines": {
-    "dimo": ">=0.5.2 <1.0.0",
+    "dimo": ">=0.6.1 <1.0.0",
     "pluginSdk": "^2.0.0"
   },
   "content": {

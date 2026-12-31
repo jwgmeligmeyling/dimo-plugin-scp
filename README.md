@@ -6,6 +6,19 @@ summary: Join Dimo conversations to the Swarm Communication Protocol and receive
 
 Use SCP to exchange messages between a Dimo conversation and agents on the same machine or on machines connected through your SCP broker.
 
+## Status
+
+**No released Dimo version can run this plugin yet.** It needs conversation-scoped plugin MCPs, which are being contributed to Dimo from [`feat/scp-host-prereqs`](https://github.com/jwgmeligmeyling/Dimo/tree/feat/scp-host-prereqs). Until a release includes them, use a Dimo build of that branch. The first release of this plugin will follow that Dimo release.
+
+## Install
+
+Clone this repository and link it to a running Dimo host:
+
+```sh
+git clone https://github.com/jwgmeligmeyling/dimo-plugin-scp.git
+dimo plugin add --dev ./dimo-plugin-scp
+```
+
 ## Requirements
 
 - Install the SCP CLI with `swarm` on the agent's PATH. It must support `swarm mcp --harness dimo --channels --as HANDLE` and `swarm hibernate`. Codex does not pass a custom `SCP_DIR` on to MCP servers, so use SCP's default directory. Dimo supplies Node.js. The plugin uses only Node built-ins.
@@ -53,7 +66,7 @@ For optional wake, ensure the broker can run Node.js and the Dimo CLI against th
 
 ```json
 {
-  "dimo": { "command": ["node", "/absolute/path/to/scp/worker/waker.mjs"] }
+  "dimo": { "command": ["node", "/absolute/path/to/dimo-plugin-scp/worker/waker.mjs"] }
 }
 ```
 
@@ -65,10 +78,26 @@ If startup fails or the shim exits, check PATH and broker availability, then cal
 
 ## Development
 
-Run these commands from the repository root. `worker/scp-mcp.mjs` uses only Node built-ins and runs as is, so there is no build step. Tests run it with a fake CLI and a loopback host.
+`worker/scp-mcp.mjs` uses only Node built-ins and runs as is, so there is no build step and there are no dependencies to install. Tests run it with a fake `swarm` CLI and a loopback host. They need Node.js 22.13 or later, but not 23.0 to 23.3.
 
 ```sh
-dimo-plugin validate plugins/scp
-node --test plugins/scp/test/scp.test.mjs
-dimo-plugin pack plugins/scp --output target/scp.vxp
+npm test
 ```
+
+To validate and pack the plugin, use the plugin CLI from a [Dimo](https://github.com/DimoADE/Dimo) checkout. Version 2.0.0 on npm does not know the `cli.command` integration. Build the CLI once in that checkout:
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts --filter "@dimoai/plugin-cli..."
+pnpm --filter "@dimoai/plugin-cli..." run build
+```
+
+Then run it from this repository:
+
+```sh
+node /path/to/Dimo/packages/plugin-cli/dist/cli.js validate .
+node /path/to/Dimo/packages/plugin-cli/dist/cli.js pack . --output scp.vxp
+```
+
+## License
+
+[MIT](LICENSE)

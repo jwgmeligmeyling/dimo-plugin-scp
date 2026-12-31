@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.13', '22', '24']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLI: dimo/packages/plugin-cli/dist/cli.js
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+      # The CLI on npm (2.0.0) does not know the cli.command integration yet.
+      - uses: actions/checkout@v4
+        with:
+          repository: DimoADE/Dimo
+          ref: a6ad935cca4e80c3ca3a37a3d2a5eac3dc4d2186
+          path: dimo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - name: Build the Dimo plugin CLI
+        working-directory: dimo
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts --filter "@dimoai/plugin-cli..."
+          pnpm --filter "@dimoai/plugin-cli..." run build
+      - run: node "$CLI" validate plugin
+      - run: node "$CLI" pack plugin --output "$RUNNER_TEMP/scp.vxp"

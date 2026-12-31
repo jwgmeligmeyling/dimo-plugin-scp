@@ -1,0 +1,4 @@
+node_modules/
+.dimo-plugin/package.lock.json
+*.vxp
+.DS_Store
