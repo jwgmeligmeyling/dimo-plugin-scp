@@ -1,0 +1,66 @@
+name: Release
+
+# Started by hand. The tag is created together with the release, after every
+# check has passed, because Dimo also offers a tag without a release as an update.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the release. Leave off to only build and check the package.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that this version can be released
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "$PUBLISH" != true ]; then node .github/release-check.mjs; exit; fi
+          node .github/release-check.mjs --publish
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "Releases are made from main, not $GITHUB_REF."; exit 1
+          fi
+          tag="v$(jq -r .version .dimo-plugin/plugin.json)"
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -qx "refs/tags/$tag" <<< "$tags"; then
+            echo "$tag already exists. Raise the version first."; exit 1
+          fi
+
+  ci:
+    needs: ready
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: package
+      - name: Create the tag and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node .github/release-check.mjs --publish > "$RUNNER_TEMP/notes.md"
+          tag="v$(jq -r .version .dimo-plugin/plugin.json)"
+          # Fails if the tag exists, so the release cannot end up on another commit.
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" package/*.vxp --verify-tag --title "$tag" --notes-file "$RUNNER_TEMP/notes.md"

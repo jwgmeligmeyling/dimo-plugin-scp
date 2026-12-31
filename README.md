@@ -101,6 +101,15 @@ node /path/to/Dimo/packages/plugin-cli/dist/cli.js validate .
 node /path/to/Dimo/packages/plugin-cli/dist/cli.js pack . --output scp.vxp
 ```
 
+### Release
+
+1. Test the plugin with the released Dimo version it needs. Set that version as the minimum in `engines.dimo` in `.dimo-plugin/plugin.json`, and update Status and Install above.
+2. Set the new version in `.dimo-plugin/plugin.json`, `package.json` and `worker/scp-mcp.mjs`, and describe it in `CHANGELOG.md`. Commit and push this to `main`.
+3. Run the Release workflow on GitHub from `main`. By default it only builds and checks the package, which you can download from the run.
+4. Run it again with **publish** on. After all checks pass, it creates the tag and a GitHub release with the `.vxp` file. If only the last step fails after creating the tag, delete the tag before you try again.
+
+Do not push version tags by hand. Dimo offers a tag as an update even if it has no release.
+
 ## License
 
 [MIT](LICENSE)

@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -17,8 +18,8 @@ jobs:
       matrix:
         node: ['22.13', '22', '24']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
@@ -29,16 +30,16 @@ jobs:
     env:
       CLI: dimo/packages/plugin-cli/dist/cli.js
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: plugin
       # The CLI on npm (2.0.0) does not know the cli.command integration yet.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: DimoADE/Dimo
           ref: a6ad935cca4e80c3ca3a37a3d2a5eac3dc4d2186
           path: dimo
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: corepack enable
@@ -47,5 +48,16 @@ jobs:
         run: |
           pnpm install --frozen-lockfile --ignore-scripts --filter "@dimoai/plugin-cli..."
           pnpm --filter "@dimoai/plugin-cli..." run build
+      - run: node plugin/.github/release-check.mjs
       - run: node "$CLI" validate plugin
-      - run: node "$CLI" pack plugin --output "$RUNNER_TEMP/scp.vxp"
+      - name: Pack the plugin
+        env:
+          DIMO_PLUGIN_PUBLISHER: jwgmeligmeyling
+        run: |
+          version=$(jq -r .version plugin/.dimo-plugin/plugin.json)
+          node "$CLI" pack plugin --output "package/jwgmeligmeyling.scp-$version.vxp"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: package/*.vxp
+          if-no-files-found: error
